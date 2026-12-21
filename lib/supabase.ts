@@ -22,7 +22,7 @@ export function getRemember(): boolean {
 export function setRemember(on: boolean, loginId?: string) {
   if (!isBrowser) return;
   localStorage.setItem(REMEMBER_KEY, on ? "1" : "0");
-  // Only the phone number is remembered, never the password
+  // Only the login name is remembered, never the password
   if (on && loginId) localStorage.setItem(LAST_LOGIN_KEY, loginId.trim().slice(0, 64));
   else localStorage.removeItem(LAST_LOGIN_KEY);
 }
@@ -53,15 +53,25 @@ export const supabase = createClient(
   { auth: { persistSession: true, autoRefreshToken: true, storage: authStorage } },
 );
 
-/** Phone numbers are mapped to a login e-mail, because Supabase phone login needs an SMS provider. */
+/** Login names are mapped to an e-mail, because Supabase needs an e-mail (phone login needs an SMS provider). */
 export const LOGIN_EMAIL_DOMAIN =
   process.env.NEXT_PUBLIC_LOGIN_EMAIL_DOMAIN || "mypay.local";
 
-export function loginIdToEmail(input: string): string {
-  const v = input.trim();
-  if (v.includes("@")) return v.toLowerCase();
-  const digits = v.replace(/\D/g, "");
-  return `${digits}@${LOGIN_EMAIL_DOMAIN}`;
+/** Allowed username: English letters, digits, dot, dash, underscore (e-mail safe). */
+export const USERNAME_RE = /^[a-z0-9._-]{2,40}$/;
+
+/**
+ * Login name -> Supabase e-mail.
+ *  "namsom"            -> namsom@mypay.local
+ *  "020 1234 5678"     -> 02012345678@mypay.local   (old phone-number accounts still work)
+ *  "someone@mail.com"  -> used as is
+ * Returns null when the name has characters that cannot be part of an e-mail.
+ */
+export function loginIdToEmail(input: string): string | null {
+  const v = input.trim().toLowerCase();
+  if (v.includes("@")) return v;
+  if (/^[\d\s+-]+$/.test(v)) return `${v.replace(/\D/g, "")}@${LOGIN_EMAIL_DOMAIN}`;
+  return USERNAME_RE.test(v) ? `${v}@${LOGIN_EMAIL_DOMAIN}` : null;
 }
 
 /** Short error code for the UI, e.g. "(42501)". Details go to the console only. */

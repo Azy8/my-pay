@@ -63,14 +63,14 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         })}
       </aside>
 
-      <main className="min-w-0 flex-1 pb-24 md:pb-10">
+      <main className="min-w-0 flex-1 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-10">
         <div className="mx-auto w-full max-w-[480px] px-5 pt-5 md:max-w-[1040px] md:px-8 md:pt-6">
           {children}
         </div>
       </main>
 
       {/* Mobile bottom tabs */}
-      <nav className="no-print fixed inset-x-0 bottom-0 flex h-[72px] items-center justify-around border-t border-line bg-white px-1.5 pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav className="no-print fixed inset-x-0 bottom-0 z-50 flex justify-around border-t border-line bg-white/95 px-1.5 pt-2 pb-[max(8px,env(safe-area-inset-bottom))] shadow-[0_-6px_20px_rgba(42,42,42,0.10)] backdrop-blur md:hidden">
         {NAV.map((n) => {
           const on = isActive(path, n.href);
           return (

@@ -26,6 +26,8 @@ html,
 body {
   background: var(--color-paper);
   color: var(--color-ink);
+  overflow-x: hidden; /* fallback */
+  overflow-x: clip; /* no sideways scroll; keeps fixed/sticky bars in place on phones */
 }
 
 button {

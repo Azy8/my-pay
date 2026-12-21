@@ -38,16 +38,15 @@ export default function LoginPage() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setErr("");
-    if (!id.trim() || !pw) return setErr("ກະລຸນາໃສ່ເບີໂທ ແລະ ລະຫັດຜ່ານ");
+    if (!id.trim() || !pw) return setErr("ກະລຸນາໃສ່ຊື່ຜູ້ໃຊ້ ແລະ ລະຫັດຜ່ານ");
+    const email = loginIdToEmail(id);
+    if (!email) return setErr("ຊື່ຜູ້ໃຊ້ໃຊ້ໄດ້ສະເພາະ ຕົວອັກສອນອັງກິດ, ຕົວເລກ ແລະ . - _");
     setBusy(true);
     setRemember(remember, id); // decides where the session is stored
-    const { error } = await supabase.auth.signInWithPassword({
-      email: loginIdToEmail(id),
-      password: pw,
-    });
+    const { error } = await supabase.auth.signInWithPassword({ email, password: pw });
     setBusy(false);
     // Generic message on purpose: do not reveal whether the account exists
-    if (error) setErr("ເບີໂທ ຫຼື ລະຫັດຜ່ານບໍ່ຖືກຕ້ອງ");
+    if (error) setErr("ຊື່ຜູ້ໃຊ້ ຫຼື ລະຫັດຜ່ານບໍ່ຖືກຕ້ອງ");
     else router.replace("/");
   }
 
@@ -69,14 +68,16 @@ export default function LoginPage() {
 
       <form onSubmit={submit} className="mt-10 flex flex-col" noValidate>
         <label htmlFor="ph" className="text-[13px] font-semibold">
-          ເບີໂທ
+          ຊື່ຜູ້ໃຊ້
         </label>
         <input
           id="ph"
-          type="tel"
-          inputMode="tel"
+          type="text"
           autoComplete="username"
-          placeholder="020 XXXX XXXX"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          placeholder="ເຊັ່ນ example@..."
           value={id}
           onChange={(e) => setId(e.target.value)}
           className="mt-2 h-12 rounded-xl border border-line bg-white px-3.5 text-[15px] outline-ac"
