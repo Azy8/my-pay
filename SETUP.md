@@ -1,0 +1,79 @@
+# my-pay — ຈົດລາຍຮັບ-ລາຍຈ່າຍ
+
+Next.js (static export) + Supabase (ฐานข้อมูล / ล็อกอิน) + Firebase Hosting (ขึ้นเว็บ)
+
+- ผู้ใช้แต่ละคนเห็นเฉพาะข้อมูลของตัวเอง (บังคับด้วย Row Level Security ในฐานข้อมูล ไม่ใช่แค่ซ่อนในหน้าเว็บ)
+- ไม่เก็บรูปสลิป (ประหยัดพื้นที่) บันทึกแค่วิธีจ่าย: เงินสด / โอน
+- ไม่มีหน้าสมัครสมาชิก: แอดมินเป็นคนเพิ่มผู้ใช้ใน Supabase
+
+---
+
+## 1. ตั้งค่า Supabase (ครั้งเดียว)
+
+1. สร้างโปรเจกต์ที่ <https://supabase.com>
+2. **SQL Editor** → New query → วางเนื้อหาทั้งหมดของ `supabase/schema.sql` → **Run**
+   (สร้างตาราง, RLS, trigger สร้างโปรไฟล์และหมวดเริ่มต้นให้ผู้ใช้ใหม่)
+3. **Authentication → Sign In / Providers → Email**
+   - ปิด **Allow new users to sign up** (กันคนนอกสมัครเอง)
+   - ปิด **Confirm email** ได้ (เพราะอีเมลเป็นแบบสมมติ)
+4. **Project Settings → API** คัดลอก `Project URL` และ `anon public` key
+
+## 2. เพิ่มผู้ใช้ (แอดมินทำเอง)
+
+ผู้ใช้ล็อกอินด้วย **เบอร์โทร + รหัสผ่าน** โดยระบบแปลงเบอร์เป็นอีเมล `<ตัวเลขเบอร์>@mypay.local`
+
+**Authentication → Users → Add user → Create new user**
+
+| ช่อง | ตัวอย่าง |
+|---|---|
+| Email | `02012345678@mypay.local` (ตัวเลขเบอร์ล้วน ไม่มีเว้นวรรค) |
+| Password | รหัสผ่านที่จะให้ผู้ใช้ |
+| Auto Confirm User | ✅ ติ๊ก |
+
+ผู้ใช้ล็อกอินโดยพิมพ์ `020 1234 5678` ได้เลย (ระบบตัดช่องว่างให้)
+ชื่อที่แสดง ผู้ใช้ตั้งเองได้ในหน้า **ຕັ້ງຄ່າ**
+
+- **ลืมรหัสผ่าน**: Users → เลือกผู้ใช้ → ตั้งรหัสใหม่
+- **ลบผู้ใช้**: Users → Delete user → ข้อมูลรายการจะถูกลบตาม (cascade)
+
+## 3. รันบนเครื่อง
+
+```bash
+cp .env.local.example .env.local   # แล้วใส่ URL + anon key
+npm install
+npm run dev                        # http://localhost:3000
+```
+
+> ⚠️ ใส่เฉพาะ **anon** key เท่านั้น ห้ามใส่ `service_role` key ในแอปนี้ เพราะทุกค่า `NEXT_PUBLIC_*` จะถูกส่งไปที่เบราว์เซอร์
+
+## 4. ขึ้นเว็บด้วย Firebase Hosting
+
+1. สร้างโปรเจกต์ที่ <https://console.firebase.google.com> (Hosting ใช้แพ็กเกจฟรี Spark ได้)
+2. แก้ `.firebaserc` ใส่ project id ของคุณแทน `YOUR-FIREBASE-PROJECT-ID`
+3. Build และ deploy:
+
+```bash
+npm run build                 # ได้โฟลเดอร์ out/
+npx firebase-tools login
+npx firebase-tools deploy --only hosting
+```
+
+4. นำ URL ที่ได้ (เช่น `https://<project>.web.app`) ไปใส่ใน Supabase
+   **Authentication → URL Configuration → Site URL**
+
+ทุกครั้งที่แก้โค้ด: `npm run build` แล้ว `npx firebase-tools deploy --only hosting`
+
+## โครงสร้าง
+
+| ไฟล์ | หน้าที่ |
+|---|---|
+| `supabase/schema.sql` | ตาราง, RLS, Storage policy, trigger |
+| `lib/supabase.ts` | Supabase client + แปลงเบอร์เป็นอีเมล |
+| `components/AuthProvider.tsx` | session, โปรไฟล์, หมวดหมู่, สีธีม |
+| `app/login` | เข้าสู่ระบบ |
+| `app/(app)/page.tsx` | ภาพรวม (วัน/สัปดาห์/เดือน) |
+| `app/(app)/add` | เพิ่มรายการ |
+| `app/(app)/list` | รายการทั้งหมด (มือถือ = การ์ด, คอม = ตาราง) |
+| `components/TxSheet.tsx` | หน้าต่างรายละเอียด/แก้ไข/ลบ (เปิดจากหน้ารายการและภาพรวม) |
+| `app/(app)/report` | รายงานรายเดือน, ส่งออก CSV (เปิดใน Excel), พิมพ์ PDF |
+| `app/(app)/settings` | ชื่อ, งบ, สีแอป, หมวดหมู่, การแจ้งเตือน, ออกจากระบบ |

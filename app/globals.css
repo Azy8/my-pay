@@ -1,26 +1,73 @@
 @import "tailwindcss";
 
+/* Colours taken from the design canvas */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --ac: #3d6a9e; /* user accent, changed in Settings */
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-paper: #f7f5f2;
+  --color-ink: #2a2a2a;
+  --color-muted: #6b6b66;
+  --color-line: #ddd8ce;
+  --color-soft: #ece8e1;
+  --color-exp: #b5541b;
+  --color-exp-soft: #f6e3d6;
+  --color-exp-line: #e3b9a0;
+  --color-exp-deep: #8a3e10;
+  --color-bar: #c8642a;
+  --color-inc-soft: #dce8f3;
+  --color-inc-deep: #2f5a86;
+  --color-ac: var(--ac);
+  --font-sans: var(--font-inter), var(--font-lao), sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+html,
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* Toast: slides down from the top */
+@keyframes toast-in {
+  from {
+    transform: translateY(-120%);
+    opacity: 0;
+  }
+}
+.toast-in {
+  animation: toast-in 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+/* Bottom sheet / modal entrance */
+@keyframes sheet-in {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+.sheet-in[open] {
+  animation: sheet-in 0.25s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast-in,
+  .sheet-in[open] {
+    animation: none;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
 }
