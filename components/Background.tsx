@@ -4,6 +4,10 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 import { useAuth } from "@/components/AuthProvider";
 import {
   DEFAULT_DIM,
+  DEFAULT_EDGE,
+  type EdgeMode,
+  loadEdge,
+  saveEdge,
   loadBackground,
   loadDim,
   removeBackground,
@@ -17,6 +21,8 @@ interface BgState {
   setImage: (f: File) => Promise<void>;
   clear: () => Promise<void>;
   setDim: (v: number) => void;
+  edge: EdgeMode;
+  setEdge: (v: EdgeMode) => void;
 }
 
 const Ctx = createContext<BgState | null>(null);
@@ -25,14 +31,14 @@ const Ctx = createContext<BgState | null>(null);
 export function BackgroundProvider({ children }: { children: React.ReactNode }) {
   const { session } = useAuth();
   const uid = session?.user.id ?? null;
-  const [bg, setBg] = useState<{ uid: string; url: string | null; dim: number } | null>(null);
+  const [bg, setBg] = useState<{ uid: string; url: string | null; dim: number; edge: EdgeMode } | null>(null);
 
   useEffect(() => {
     if (!uid) return;
     let url: string | null = null;
     loadBackground(uid).then((blob) => {
       url = blob ? URL.createObjectURL(blob) : null;
-      setBg({ uid, url, dim: loadDim(uid) });
+      setBg({ uid, url, dim: loadDim(uid), edge: loadEdge(uid) });
     });
     return () => {
       if (url) URL.revokeObjectURL(url);
@@ -40,6 +46,19 @@ export function BackgroundProvider({ children }: { children: React.ReactNode }) 
   }, [uid]);
 
   const cur = bg && bg.uid === uid ? bg : null;
+  const curUrl = cur?.url ?? null;
+  const edge = cur?.edge ?? DEFAULT_EDGE;
+
+  // Expose the border style to CSS (globals.css: html[data-bg-edge]) only while
+  // a picture is set, so the bottom nav outside the page content follows it too.
+  useEffect(() => {
+    const el = document.documentElement;
+    if (curUrl) el.dataset.bgEdge = edge;
+    else delete el.dataset.bgEdge;
+    return () => {
+      delete el.dataset.bgEdge;
+    };
+  }, [curUrl, edge]);
 
   const setImage = useCallback(
     async (f: File) => {
@@ -47,7 +66,7 @@ export function BackgroundProvider({ children }: { children: React.ReactNode }) 
       const blob = await saveBackground(uid, f);
       setBg((p) => {
         if (p?.url) URL.revokeObjectURL(p.url);
-        return { uid, url: URL.createObjectURL(blob), dim: p?.dim ?? loadDim(uid) };
+        return { uid, url: URL.createObjectURL(blob), dim: p?.dim ?? loadDim(uid), edge: p?.edge ?? loadEdge(uid) };
       });
     },
     [uid],
@@ -58,7 +77,7 @@ export function BackgroundProvider({ children }: { children: React.ReactNode }) 
     await removeBackground(uid);
     setBg((p) => {
       if (p?.url) URL.revokeObjectURL(p.url);
-      return { uid, url: null, dim: p?.dim ?? DEFAULT_DIM };
+      return { uid, url: null, dim: p?.dim ?? DEFAULT_DIM, edge: p?.edge ?? DEFAULT_EDGE };
     });
   }, [uid]);
 
@@ -66,13 +85,22 @@ export function BackgroundProvider({ children }: { children: React.ReactNode }) 
     (v: number) => {
       if (!uid) return;
       saveDim(uid, v);
-      setBg((p) => ({ uid, url: p?.url ?? null, dim: v }));
+      setBg((p) => ({ uid, url: p?.url ?? null, dim: v, edge: p?.edge ?? loadEdge(uid) }));
+    },
+    [uid],
+  );
+
+  const setEdge = useCallback(
+    (v: EdgeMode) => {
+      if (!uid) return;
+      saveEdge(uid, v);
+      setBg((p) => ({ uid, url: p?.url ?? null, dim: p?.dim ?? loadDim(uid), edge: v }));
     },
     [uid],
   );
 
   return (
-    <Ctx.Provider value={{ url: cur?.url ?? null, dim: cur?.dim ?? DEFAULT_DIM, setImage, clear, setDim }}>
+    <Ctx.Provider value={{ url: cur?.url ?? null, dim: cur?.dim ?? DEFAULT_DIM, setImage, clear, setDim, edge, setEdge }}>
       {cur?.url && (
         <div aria-hidden="true" className="no-print pointer-events-none fixed inset-0 z-0">
           <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("${cur.url}")` }} />

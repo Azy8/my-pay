@@ -4,11 +4,17 @@ import { useRef, useState } from "react";
 import { useBackground } from "@/components/Background";
 import { useFeedback } from "@/components/feedback";
 import { Icon, ICONS } from "@/components/ui";
-import { validateBackground } from "@/lib/background";
+import { type EdgeMode, validateBackground } from "@/lib/background";
+
+const EDGE_OPTS: { v: EdgeMode; label: string; swatch: string }[] = [
+  { v: "soft", label: "ອ່ອນ", swatch: "#bfb29c" },
+  { v: "dark", label: "ສີດຳ", swatch: "#1f1b16" },
+  { v: "theme", label: "ສີທີມ", swatch: "var(--ac)" },
+];
 
 /** Settings card: pick / remove a background picture (kept on this device only). */
 export function BackgroundSetting() {
-  const { url, dim, setImage, clear, setDim } = useBackground();
+  const { url, dim, setImage, clear, setDim, edge, setEdge } = useBackground();
   const { toast, confirm } = useFeedback();
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -103,6 +109,30 @@ export function BackgroundSetting() {
           <div className="flex justify-between text-[11px] text-muted">
             <span>ສະຫວ່າງ</span>
             <span>ມືດ (ກອບເດັ່ນ ອ່ານງ່າຍ)</span>
+          </div>
+
+          <div className="mt-4 text-[13px] font-semibold" id="bg-edge-label">
+            ສີຂອບແຕ່ລະກ່ອງ
+          </div>
+          <div role="radiogroup" aria-labelledby="bg-edge-label" className="mt-2 grid grid-cols-3 gap-2">
+            {EDGE_OPTS.map((o) => {
+              const on = edge === o.v;
+              return (
+                <button
+                  key={o.v}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => setEdge(o.v)}
+                  className={`flex h-11 min-w-0 items-center justify-center gap-2 rounded-xl border-2 bg-white px-2 text-[13px] font-semibold ${
+                    on ? "border-ac text-ac" : "border-line text-ink"
+                  }`}
+                >
+                  <span className="h-4 w-4 flex-none rounded-full border-2" style={{ borderColor: o.swatch }} />
+                  <span className="truncate">{o.label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
       )}

@@ -83,3 +83,19 @@ export function loadDim(userId: string): number {
 export function saveDim(userId: string, v: number) {
   localStorage.setItem(DIM_KEY(userId), String(Math.round(Math.min(MAX_DIM, Math.max(0, v)))));
 }
+
+/** Border style for cards when a background picture is set. */
+export type EdgeMode = "soft" | "dark" | "theme";
+export const EDGE_MODES: EdgeMode[] = ["soft", "dark", "theme"];
+export const DEFAULT_EDGE: EdgeMode = "dark";
+const EDGE_KEY = (uid: string) => `mypay.bgEdge:${uid}`;
+
+export function loadEdge(userId: string): EdgeMode {
+  const v = localStorage.getItem(EDGE_KEY(userId));
+  // whitelist: never trust a stored value blindly (it ends up in a DOM attribute)
+  return EDGE_MODES.includes(v as EdgeMode) ? (v as EdgeMode) : DEFAULT_EDGE;
+}
+
+export function saveEdge(userId: string, v: EdgeMode) {
+  if (EDGE_MODES.includes(v)) localStorage.setItem(EDGE_KEY(userId), v);
+}

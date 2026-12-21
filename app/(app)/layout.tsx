@@ -74,7 +74,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       {/* Mobile bottom tabs: floating, frosted glass */}
       <nav
         aria-label="ເມນູຫຼັກ"
-        className="no-print fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-50 flex gap-1 rounded-[26px] border-[1.5px] border-[#cfc4b2] bg-[#fbfaf7]/90 p-1.5 shadow-[0_0_0_1px_rgba(255,255,255,0.7),0_10px_30px_rgba(30,24,16,0.30)] backdrop-blur-xl backdrop-saturate-150 md:hidden"
+        className="app-nav no-print fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-50 flex gap-1 rounded-[26px] border-[1.5px] border-[#cfc4b2] bg-[#fbfaf7]/90 p-1.5 shadow-[0_0_0_1px_rgba(255,255,255,0.7),0_10px_30px_rgba(30,24,16,0.30)] backdrop-blur-xl backdrop-saturate-150 md:hidden"
       >
         {NAV.map((n) => {
           const on = isActive(path, n.href);

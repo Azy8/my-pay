@@ -67,9 +67,34 @@ button:disabled {
    Each section is its own card with a clear double edge (brown line + white
    halo) and a shadow, readable on light AND dark pictures.
    Nothing here applies when there is no picture. */
-.with-bg {
+/* Card border colour while a background picture is set (chosen in settings). */
+html[data-bg-edge="soft"] {
   --edge: #bfb29c;
+  --edge-soft: #d3c9b8;
   --halo: 0 0 0 1px rgb(255 255 255 / 0.65);
+}
+html[data-bg-edge="dark"] {
+  --edge: #1f1b16;
+  --edge-soft: rgb(31 27 22 / 0.32);
+}
+html[data-bg-edge="theme"] {
+  --edge: var(--ac);
+  --edge-soft: color-mix(in srgb, var(--ac) 40%, transparent);
+}
+/* a white outer ring only suits the light border; with a dark or theme
+   border it shows as a white rim outside the edge, so drop it */
+html[data-bg-edge="dark"],
+html[data-bg-edge="theme"] {
+  --halo: 0 0 #0000;
+}
+html[data-bg-edge] .app-nav {
+  border-color: var(--edge);
+}
+html[data-bg-edge="dark"] .app-nav,
+html[data-bg-edge="theme"] .app-nav {
+  box-shadow: 0 10px 30px rgb(30 24 16 / 0.3);
+}
+.with-bg {
   --lift: 0 8px 22px rgb(30 24 16 / 0.28);
 }
 .with-bg .bg-panel {
@@ -89,6 +114,7 @@ button:disabled {
 }
 /* cards nested inside a panel only need a light lift */
 .with-bg .bg-panel .bg-white {
+  border-color: var(--edge-soft) !important;
   box-shadow: 0 2px 6px rgb(30 24 16 / 0.10);
 }
 /* small controls keep a light look: inner segment button, inputs, modal content */
@@ -98,6 +124,7 @@ button:disabled {
 .with-bg input.bg-white,
 .with-bg .bg-panel input {
   border-width: 1px !important;
+  border-color: var(--edge-soft) !important;
   box-shadow: 0 1px 3px rgb(30 24 16 / 0.10);
 }
 .with-bg .seg .bg-white {
