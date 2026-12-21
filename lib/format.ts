@@ -77,7 +77,7 @@ export function sumByCategory(txs: Transaction[]): CatSum[] {
     .sort((a, b) => b.amount - a.amount);
 }
 
-export function totals(txs: Transaction[]) {
+export function totals(txs: Pick<Transaction, "type" | "amount">[]) {
   let inc = 0;
   let exp = 0;
   for (const t of txs) {

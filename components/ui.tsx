@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { catName, dateFull, money } from "@/lib/format";
+import { pageList } from "@/lib/paging";
 import type { Transaction } from "@/lib/types";
 
 /** Stroke icons from the design (24x24 paths) */
@@ -232,7 +233,11 @@ export function TopBar({
 }
 
 export function Loading() {
-  return <div className="bg-panel py-10 text-center text-sm text-muted">ກຳລັງໂຫຼດ…</div>;
+  return (
+    <div className="bg-panel py-10 text-center text-sm text-muted">
+      ກຳລັງໂຫຼດ…
+    </div>
+  );
 }
 
 export function ErrorBox({ msg }: { msg: string }) {
@@ -243,5 +248,120 @@ export function ErrorBox({ msg }: { msg: string }) {
     >
       {msg}
     </div>
+  );
+}
+
+/** Rows-per-page picker: ຕໍ່ໜ້າ [10] [20] [50] */
+export function PageSize({
+  size,
+  sizes,
+  onSize,
+}: {
+  size: number;
+  sizes: readonly number[];
+  onSize: (n: number) => void;
+}) {
+  return (
+    <span className="relative flex-none">
+      <select
+        aria-label="ຈຳນວນລາຍການຕໍ່ໜ້າ"
+        value={size}
+        onChange={(e) => {
+          const n = Number(e.target.value);
+          if (sizes.includes(n)) onSize(n); // only accept the offered sizes
+        }}
+        className="h-9 cursor-pointer appearance-none rounded-xl border border-line bg-white py-0 pr-8 pl-3 text-[13px] font-semibold text-ink transition-colors hover:border-ink hover:bg-soft focus-visible:border-ac"
+      >
+        {sizes.map((n) => (
+          <option key={n} value={n}>
+            {n} ລາຍການ
+          </option>
+        ))}
+      </select>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        className="pointer-events-none absolute top-1/2 right-2.5 h-4 w-4 -translate-y-1/2 text-muted"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="m6 9 6 6 6-6" />
+      </svg>
+    </span>
+  );
+}
+
+/** Numbered pages: ‹ 1 … 4 5 6 … 12 › plus "showing 21–40 of 235". */
+export function Pager({
+  page,
+  total,
+  size,
+  onPage,
+}: {
+  page: number;
+  total: number;
+  size: number;
+  onPage: (p: number) => void;
+}) {
+  const last = Math.max(1, Math.ceil(total / size));
+  if (last <= 1) return null;
+  const first = (page - 1) * size + 1;
+  const end = Math.min(total, page * size);
+  const btn =
+    "flex h-10 min-w-10 cursor-pointer items-center justify-center rounded-xl px-2 text-sm font-semibold transition-colors";
+  // hover only on buttons that can be pressed (not the current page, not disabled arrows)
+  const idle =
+    "border border-line bg-white text-ink hover:border-ac hover:bg-ac/10 hover:text-ac";
+  const arrow = `${btn} ${idle} disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-white disabled:hover:text-ink`;
+  return (
+    <nav aria-label="ໜ້າ" className="bg-panel flex flex-col items-center gap-2">
+      <div className="text-[13px] text-muted">
+        ສະແດງ {first}–{end} ຈາກ {total} ລາຍການ
+      </div>
+      <div className="flex flex-wrap items-center justify-center gap-1">
+        <button
+          type="button"
+          aria-label="ໜ້າກ່ອນ"
+          disabled={page <= 1}
+          onClick={() => onPage(page - 1)}
+          className={arrow}
+        >
+          ‹
+        </button>
+        {pageList(page, last).map((n, i) =>
+          n === null ? (
+            <span
+              key={`gap${i}`}
+              className="px-1 text-muted"
+              aria-hidden="true"
+            >
+              …
+            </span>
+          ) : (
+            <button
+              key={n}
+              type="button"
+              aria-current={n === page ? "page" : undefined}
+              onClick={() => onPage(n)}
+              className={`${btn} ${n === page ? "cursor-default bg-ac text-white" : idle}`}
+            >
+              {n}
+            </button>
+          ),
+        )}
+        <button
+          type="button"
+          aria-label="ໜ້າຕໍ່ໄປ"
+          disabled={page >= last}
+          onClick={() => onPage(page + 1)}
+          className={arrow}
+        >
+          ›
+        </button>
+      </div>
+    </nav>
   );
 }

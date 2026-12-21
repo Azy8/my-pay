@@ -2,7 +2,16 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { CatBars, ErrorBox, Icon, ICONS, Loading } from "@/components/ui";
-import { catName, dateFull, LAO_MONTHS, monthRange, sumByCategory, totals, money } from "@/lib/format";
+import {
+  catName,
+  dateFull,
+  LAO_MONTHS,
+  monthRange,
+  sumByCategory,
+  totals,
+  money,
+} from "@/lib/format";
+import { fetchAll } from "@/lib/paging";
 import { errCode, supabase } from "@/lib/supabase";
 import { TX_SELECT, type Transaction } from "@/lib/types";
 
@@ -16,26 +25,37 @@ function csvCell(v: string | number): string {
 export default function ReportPage() {
   const now = new Date();
   const [ym, setYm] = useState({ y: now.getFullYear(), m: now.getMonth() });
-  const [res, setRes] = useState<{ key: string; txs: Transaction[] } | null>(null);
+  const [res, setRes] = useState<{ key: string; txs: Transaction[] } | null>(
+    null,
+  );
   const [err, setErr] = useState("");
   const key = `${ym.y}-${ym.m}`;
   const txs = res?.key === key ? res.txs : null; // null while the selected month loads
 
   useEffect(() => {
     const { from, to } = monthRange(ym.y, ym.m);
-    supabase
-      .from("transactions")
-      .select(TX_SELECT)
-      .gte("occurred_at", from)
-      .lt("occurred_at", to)
-      .order("occurred_at")
-      .then(({ data, error }) => {
-        if (error) {
-          console.error("load report failed", error);
-          setErr(`ໂຫຼດຂໍ້ມູນບໍ່ສຳເລັດ ${errCode(error)}`);
-        }
-        setRes({ key: `${ym.y}-${ym.m}`, txs: (data as unknown as Transaction[]) ?? [] });
-      });
+    const k = `${ym.y}-${ym.m}`;
+    // whole month in batches, so totals and CSV include every row
+    fetchAll<Transaction>((a, b) =>
+      supabase
+        .from("transactions")
+        .select(TX_SELECT)
+        .gte("occurred_at", from)
+        .lt("occurred_at", to)
+        .order("occurred_at")
+        .order("id")
+        .range(a, b),
+    ).then(
+      (txs) => {
+        setErr("");
+        setRes({ key: k, txs });
+      },
+      (e) => {
+        console.error("load report failed", e);
+        setErr(`ໂຫຼດຂໍ້ມູນບໍ່ສຳເລັດ ${errCode(e)}`);
+        setRes({ key: k, txs: [] });
+      },
+    );
   }, [ym]);
 
   const view = useMemo(() => {
@@ -65,9 +85,12 @@ export default function ReportPage() {
         .join(","),
     );
     // BOM so Excel reads Lao text as UTF-8
-    const blob = new Blob(["\uFEFF" + [head.map(csvCell).join(","), ...lines].join("\r\n")], {
-      type: "text/csv;charset=utf-8",
-    });
+    const blob = new Blob(
+      ["\uFEFF" + [head.map(csvCell).join(","), ...lines].join("\r\n")],
+      {
+        type: "text/csv;charset=utf-8",
+      },
+    );
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = `report-${ym.y}-${String(ym.m + 1).padStart(2, "0")}.csv`;
@@ -110,11 +133,15 @@ export default function ReportPage() {
           <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3">
             <div className="rounded-[14px] border border-line bg-white p-3">
               <div className="text-xs text-muted">ລາຍຮັບ</div>
-              <div className="mt-0.5 text-[17px] font-bold text-ac">{money(view.tot.inc)}</div>
+              <div className="mt-0.5 text-[17px] font-bold text-ac">
+                {money(view.tot.inc)}
+              </div>
             </div>
             <div className="rounded-[14px] border border-line bg-white p-3">
               <div className="text-xs text-muted">ລາຍຈ່າຍ</div>
-              <div className="mt-0.5 text-[17px] font-bold text-exp">{money(view.tot.exp)}</div>
+              <div className="mt-0.5 text-[17px] font-bold text-exp">
+                {money(view.tot.exp)}
+              </div>
             </div>
             <div className="col-span-2 rounded-[14px] border border-line bg-white p-3 md:col-span-1">
               <div className="text-xs text-muted">ເຫຼືອ</div>
