@@ -85,7 +85,7 @@ export function TxForm({ initial, onSaved, variant = "page", extraActions }: Pro
   const accentText = type === "exp" ? "text-exp" : "text-ac";
   const footer =
     variant === "page"
-      ? "no-print fixed inset-x-0 bottom-[calc(72px+max(0px,env(safe-area-inset-bottom)-8px))] z-40 border-t border-line bg-paper px-5 py-3 md:static md:mt-6 md:border-0 md:p-0"
+      ? "no-print fixed inset-x-0 bottom-[72px] border-t border-line bg-paper px-5 py-3 md:static md:mt-6 md:border-0 md:p-0"
       : "sticky bottom-0 -mx-5 mt-5 border-t border-line bg-paper px-5 py-3";
 
   return (
