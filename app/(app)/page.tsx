@@ -65,7 +65,7 @@ export default function OverviewPage() {
 
   return (
     <div className="flex flex-col gap-3.5">
-      <div className="flex items-center justify-between">
+      <div className="bg-panel flex items-center justify-between">
         <div>
           <div className="text-[13px] text-muted">ສະບາຍດີ</div>
           <div className="text-[19px] font-bold">{profile?.display_name || profile?.phone || "…"}</div>
@@ -135,7 +135,7 @@ export default function OverviewPage() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-2">
+        <div className="bg-panel flex flex-col gap-2">
           <div className="flex items-center justify-between">
             <div className="text-[15px] font-bold">ລາຍການຫຼ້າສຸດ</div>
             <Link href="/list" className="py-2.5 text-[13px] font-semibold text-ac">
@@ -145,7 +145,7 @@ export default function OverviewPage() {
           {recent.length ? (
             recent.map((t) => <TxRow key={t.id} t={t} onClick={() => setOpenId(t.id)} />)
           ) : (
-            <div className="rounded-[14px] border border-dashed border-line p-6 text-center text-sm text-muted">
+            <div className="rounded-[14px] border border-dashed border-line bg-white p-6 text-center text-sm text-muted">
               ຍັງບໍ່ມີລາຍການ ·{" "}
               <Link href="/add" className="font-semibold text-ac">
                 ເພີ່ມລາຍການທຳອິດ

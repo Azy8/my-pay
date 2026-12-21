@@ -85,12 +85,12 @@ export function TxForm({ initial, onSaved, variant = "page", extraActions }: Pro
   const accentText = type === "exp" ? "text-exp" : "text-ac";
   const footer =
     variant === "page"
-      ? "no-print fixed inset-x-0 bottom-[72px] border-t border-line bg-paper px-5 py-3 md:static md:mt-6 md:border-0 md:p-0"
+      ? "no-print fixed inset-x-0 bottom-[calc(max(12px,env(safe-area-inset-bottom))+76px)] z-40 px-5 md:static md:mt-6 md:px-0"
       : "sticky bottom-0 -mx-5 mt-5 border-t border-line bg-paper px-5 py-3";
 
   return (
     <>
-      <div className="flex flex-col gap-3.5">
+      <div className={`flex flex-col gap-3.5 ${variant === "page" ? "bg-panel" : ""}`}>
         <Segmented
           value={type}
           onChange={setType}
@@ -133,8 +133,8 @@ export function TxForm({ initial, onSaved, variant = "page", extraActions }: Pro
           </div>
         </div>
 
-        <div className="flex gap-2.5">
-          <div className="flex-1">
+        <div className="grid gap-3.5 sm:grid-cols-2 sm:gap-2.5">
+          <div className="min-w-0">
             <label htmlFor="dt" className="text-[13px] font-semibold">
               ວັນທີ
             </label>
@@ -143,14 +143,13 @@ export function TxForm({ initial, onSaved, variant = "page", extraActions }: Pro
               type="datetime-local"
               value={when}
               onChange={(e) => setWhen(e.target.value)}
-              className="mt-1.5 h-[46px] w-full rounded-xl border border-line bg-white px-2.5 text-sm"
+              className="mt-1.5 block h-[46px] w-full min-w-0 appearance-none rounded-xl border border-line bg-white px-2.5 text-left text-sm"
             />
           </div>
-          <div className="flex-1">
+          <div className="min-w-0">
             <div className="text-[13px] font-semibold">ວິທີຈ່າຍ</div>
             <div className="mt-1.5">
               <Segmented
-                size="sm"
                 value={pay}
                 onChange={setPay}
                 options={[
@@ -185,7 +184,7 @@ export function TxForm({ initial, onSaved, variant = "page", extraActions }: Pro
             type="button"
             disabled={busy}
             onClick={save}
-            className={`h-[52px] flex-1 rounded-xl text-base font-semibold text-white ${accent}`}
+            className={`h-[52px] flex-1 rounded-xl text-base font-semibold text-white shadow-[0_6px_18px_rgba(42,42,42,0.18)] md:shadow-none ${accent}`}
           >
             {busy ? "ກຳລັງບັນທຶກ…" : editing ? "ບັນທຶກການແກ້ໄຂ" : "ບັນທຶກລາຍການ"}
           </button>

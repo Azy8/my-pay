@@ -77,7 +77,7 @@ export default function ReportPage() {
 
   return (
     <div className="flex flex-col gap-3.5 md:max-w-[720px]">
-      <div className="flex items-center justify-between">
+      <div className="bg-panel flex items-center justify-between">
         <h1 className="text-[22px] font-bold md:text-2xl">ລາຍງານ</h1>
         <div className="flex h-11 items-center gap-1 rounded-xl border border-line bg-white px-1.5">
           <button

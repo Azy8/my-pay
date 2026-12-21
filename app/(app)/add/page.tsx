@@ -12,7 +12,7 @@ export default function AddPage() {
   return (
     <div className="pb-20 md:max-w-[560px] md:pb-0">
       <TopBar title="ເພີ່ມລາຍການ" backHref="/" />
-      <h1 className="mb-4 hidden text-2xl font-bold md:block">ເພີ່ມລາຍການ</h1>
+      <h1 className="bg-panel mb-4 hidden text-2xl font-bold md:block">ເພີ່ມລາຍການ</h1>
       <div className="pt-2">
         <TxForm
           onSaved={() => {

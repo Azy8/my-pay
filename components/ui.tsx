@@ -139,14 +139,14 @@ export function Segmented<T extends string>({
   size?: "sm" | "md";
 }) {
   return (
-    <div className="flex rounded-xl bg-soft p-1" role="group">
+    <div className="seg flex rounded-xl bg-soft p-1" role="group">
       {options.map(([k, label]) => (
         <button
           key={k}
           type="button"
           aria-pressed={value === k}
           onClick={() => onChange(k)}
-          className={`flex-1 rounded-[9px] font-semibold ${size === "sm" ? "h-9 text-[13px]" : "h-10 text-sm"} ${
+          className={`min-w-0 flex-1 whitespace-nowrap rounded-[9px] px-1 font-semibold ${size === "sm" ? "h-9 text-[13px]" : "h-10 text-sm"} ${
             value === k ? "bg-white text-ink shadow-sm" : "text-muted"
           }`}
         >
@@ -217,7 +217,7 @@ export function TopBar({
   backHref: string;
 }) {
   return (
-    <div className="flex h-[52px] items-center justify-between pt-1 md:hidden">
+    <div className="bg-panel flex h-[52px] items-center justify-between pt-1 md:hidden">
       <Link
         href={backHref}
         aria-label="ກັບຄືນ"
@@ -232,7 +232,7 @@ export function TopBar({
 }
 
 export function Loading() {
-  return <div className="py-10 text-center text-sm text-muted">ກຳລັງໂຫຼດ…</div>;
+  return <div className="bg-panel py-10 text-center text-sm text-muted">ກຳລັງໂຫຼດ…</div>;
 }
 
 export function ErrorBox({ msg }: { msg: string }) {

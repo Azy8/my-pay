@@ -63,6 +63,51 @@ button:disabled {
   }
 }
 
+/* ===== With a background picture (class set by <BgSurface>) =====
+   Each section is its own card with a clear double edge (brown line + white
+   halo) and a shadow, readable on light AND dark pictures.
+   Nothing here applies when there is no picture. */
+.with-bg {
+  --edge: #bfb29c;
+  --halo: 0 0 0 1px rgb(255 255 255 / 0.65);
+  --lift: 0 8px 22px rgb(30 24 16 / 0.28);
+}
+.with-bg .bg-panel {
+  background: rgb(250 248 244 / 0.96);
+  border: 1.5px solid var(--edge);
+  border-radius: 20px;
+  padding: 10px 14px;
+  box-shadow: var(--halo), var(--lift);
+}
+.with-bg .bg-white,
+.with-bg .seg {
+  border: 1.5px solid var(--edge) !important;
+  box-shadow: var(--halo), var(--lift);
+}
+.with-bg .seg {
+  background: rgb(236 232 225 / 0.97);
+}
+/* cards nested inside a panel only need a light lift */
+.with-bg .bg-panel .bg-white {
+  box-shadow: 0 2px 6px rgb(30 24 16 / 0.10);
+}
+/* small controls keep a light look: inner segment button, inputs, modal content */
+.with-bg .seg .bg-white,
+.with-bg dialog .bg-white,
+.with-bg dialog .seg,
+.with-bg input.bg-white,
+.with-bg .bg-panel input {
+  border-width: 1px !important;
+  box-shadow: 0 1px 3px rgb(30 24 16 / 0.10);
+}
+.with-bg .seg .bg-white {
+  border-color: transparent !important;
+}
+/* the coloured summary card */
+.with-bg .bg-ac {
+  box-shadow: var(--halo), var(--lift);
+}
+
 @media print {
   .no-print {
     display: none !important;

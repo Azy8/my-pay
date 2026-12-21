@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
+import { BackgroundSetting } from "@/components/BackgroundSetting";
 import { ColorPicker } from "@/components/ColorPicker";
 import { useFeedback } from "@/components/feedback";
 import { ErrorBox, Icon, ICONS, Segmented } from "@/components/ui";
@@ -151,7 +152,7 @@ export default function SettingsPage() {
 
   return (
     <div className="flex flex-col gap-3.5 md:max-w-[640px]">
-      <h1 className="text-[22px] font-bold md:text-2xl">ຕັ້ງຄ່າ</h1>
+      <h1 className="bg-panel text-[22px] font-bold md:text-2xl">ຕັ້ງຄ່າ</h1>
 
       <div className={`${card} flex flex-col gap-3`}>
         <div className="flex items-center gap-3">
@@ -215,6 +216,8 @@ export default function SettingsPage() {
           />
         </div>
       </div>
+
+      <BackgroundSetting />
 
       <div className={card}>
         <div className="text-sm font-bold">ໝວດໝູ່</div>

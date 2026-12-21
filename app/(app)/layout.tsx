@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
+import { BackgroundProvider, BgSurface } from "@/components/Background";
 import { Icon, ICONS, Loading } from "@/components/ui";
 
 const NAV = [
@@ -36,7 +37,8 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
   const name = profile?.display_name || profile?.phone || "";
 
   return (
-    <div className="flex min-h-dvh">
+    <BackgroundProvider>
+    <div className="relative z-10 flex min-h-dvh">
       {/* Desktop sidebar */}
       <aside className="no-print sticky top-0 hidden h-dvh w-[220px] flex-none flex-col gap-1 border-r border-line bg-white px-3 py-5 md:flex">
         <div className="flex items-center gap-2.5 px-2 pb-4">
@@ -63,14 +65,17 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         })}
       </aside>
 
-      <main className="min-w-0 flex-1 pb-24 md:pb-10">
+      <main className="min-w-0 flex-1 pb-28 md:pb-10">
         <div className="mx-auto w-full max-w-[480px] px-5 pt-5 md:max-w-[1040px] md:px-8 md:pt-6">
-          {children}
+          <BgSurface>{children}</BgSurface>
         </div>
       </main>
 
-      {/* Mobile bottom tabs */}
-      <nav className="no-print fixed inset-x-0 bottom-0 flex h-[72px] items-center justify-around border-t border-line bg-white px-1.5 pb-[env(safe-area-inset-bottom)] md:hidden">
+      {/* Mobile bottom tabs: floating, frosted glass */}
+      <nav
+        aria-label="ເມນູຫຼັກ"
+        className="no-print fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-50 flex gap-1 rounded-[26px] border-[1.5px] border-[#cfc4b2] bg-[#fbfaf7]/90 p-1.5 shadow-[0_0_0_1px_rgba(255,255,255,0.7),0_10px_30px_rgba(30,24,16,0.30)] backdrop-blur-xl backdrop-saturate-150 md:hidden"
+      >
         {NAV.map((n) => {
           const on = isActive(path, n.href);
           return (
@@ -78,16 +83,17 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
               key={n.href}
               href={n.href}
               aria-current={on ? "page" : undefined}
-              className={`flex h-14 w-16 flex-col items-center justify-center gap-[3px] text-[11px] font-semibold ${
-                on ? "text-ac" : "text-muted"
+              className={`flex h-[54px] min-w-0 flex-1 flex-col items-center justify-center gap-[3px] rounded-[20px] text-[11px] font-semibold transition-colors ${
+                on ? "bg-ac/15 text-ac ring-1 ring-ac/25" : "text-ink active:bg-soft"
               }`}
             >
               <Icon d={n.d} size={22} />
-              {n.label}
+              <span className="max-w-full truncate px-0.5">{n.label}</span>
             </Link>
           );
         })}
       </nav>
     </div>
+    </BackgroundProvider>
   );
 }

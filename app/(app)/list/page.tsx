@@ -134,7 +134,7 @@ export default function ListPage() {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between">
+      <div className="bg-panel flex items-center justify-between">
         <h1 className="text-[22px] font-bold md:text-2xl">ລາຍການທັງໝົດ</h1>
         <Link
           href="/add"
@@ -177,7 +177,7 @@ export default function ListPage() {
           ))}
         </div>
         {preset === "custom" && (
-          <div className="mt-2.5 flex items-end gap-2">
+          <div className="mt-2.5 flex flex-col gap-2 min-[400px]:flex-row min-[400px]:items-end">
             <div className="min-w-0 flex-1">
               <label htmlFor="from" className="text-xs text-muted">
                 ແຕ່ວັນທີ
@@ -187,7 +187,7 @@ export default function ListPage() {
                 type="date"
                 value={range.from}
                 onChange={(e) => pickDate("from", e.target.value)}
-                className="mt-1 h-11 w-full rounded-xl border border-line bg-white px-2 text-sm"
+                className="mt-1 block h-11 w-full min-w-0 appearance-none rounded-xl border border-line bg-white px-2 text-left text-sm"
               />
             </div>
             <div className="min-w-0 flex-1">
@@ -199,7 +199,7 @@ export default function ListPage() {
                 type="date"
                 value={range.to}
                 onChange={(e) => pickDate("to", e.target.value)}
-                className="mt-1 h-11 w-full rounded-xl border border-line bg-white px-2 text-sm"
+                className="mt-1 block h-11 w-full min-w-0 appearance-none rounded-xl border border-line bg-white px-2 text-left text-sm"
               />
             </div>
           </div>
@@ -215,7 +215,7 @@ export default function ListPage() {
       </div>
 
       {rows && shown.length > 0 && (
-        <div className="flex flex-wrap gap-x-4 gap-y-1 px-0.5 text-[13px] text-muted">
+        <div className="bg-panel flex flex-wrap gap-x-4 gap-y-1 px-0.5 text-[13px] text-muted">
           <span>{shown.length} ລາຍການ</span>
           <span>
             ລາຍຮັບ <b className="text-ac">{money(sum.inc)}</b>
@@ -230,7 +230,7 @@ export default function ListPage() {
       {!rows ? (
         <Loading />
       ) : !shown.length ? (
-        <div className="rounded-[14px] border border-dashed border-line p-8 text-center text-sm text-muted">
+        <div className="rounded-[14px] border border-dashed border-line bg-white p-8 text-center text-sm text-muted">
           ບໍ່ພົບລາຍການ
         </div>
       ) : (
