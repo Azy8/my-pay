@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { useFeedback } from "@/components/feedback";
 import { Chip, ErrorBox, Segmented } from "@/components/ui";
@@ -23,30 +23,59 @@ const NOTE_HINT: Record<TxType, string> = {
   inc: "ໄດ້ມາຈາກ… ເຊັ່ນ ເງິນເດືອນບໍລິສັດ...",
 };
 
-export function TxForm({ initial, onSaved, variant = "page", extraActions }: Props) {
+export function TxForm({
+  initial,
+  onSaved,
+  variant = "page",
+  extraActions,
+}: Props) {
   const { session, categories } = useAuth();
   const { confirm } = useFeedback();
   const editing = Boolean(initial);
 
   const [type, setType] = useState<TxType>(initial?.type ?? "exp");
   const [amount, setAmount] = useState(initial ? money(initial.amount) : "");
-  const [catId, setCatId] = useState<string | null>(initial?.category_id ?? null);
-  const [when, setWhen] = useState(() => toLocalInput(initial?.occurred_at ?? new Date().toISOString()));
+  const [catId, setCatId] = useState<string | null>(
+    initial?.category_id ?? null,
+  );
+  const [when, setWhen] = useState(() =>
+    toLocalInput(initial?.occurred_at ?? new Date().toISOString()),
+  );
   const [pay, setPay] = useState<PayMethod>(initial?.pay_method ?? "transfer");
   const [note, setNote] = useState(initial?.note ?? "");
 
   const [busy, setBusy] = useState(false);
+  /** Server/save error: shown at the bottom (not tied to one field) */
   const [err, setErr] = useState("");
+  /** Validation errors: shown right under the field they belong to */
+  const [fieldErr, setFieldErr] = useState<{ amount?: string; when?: string }>(
+    {},
+  );
+  const amtRef = useRef<HTMLInputElement>(null);
+  const whenRef = useRef<HTMLInputElement>(null);
 
-  const cats = useMemo(() => categories.filter((c) => c.type === type), [categories, type]);
+  const cats = useMemo(
+    () => categories.filter((c) => c.type === type),
+    [categories, type],
+  );
   // Fall back to the first category of the current type
-  const cat = catId && cats.some((c) => c.id === catId) ? catId : (cats[0]?.id ?? null);
+  const cat =
+    catId && cats.some((c) => c.id === catId) ? catId : (cats[0]?.id ?? null);
 
   async function save() {
     setErr("");
     const amt = parseMoney(amount);
-    if (!amt || amt <= 0) return setErr("ກະລຸນາໃສ່ຈຳນວນເງິນ");
-    if (!when) return setErr("ກະລຸນາເລືອກວັນທີ");
+    const fe: { amount?: string; when?: string } = {};
+    if (!amt || amt <= 0) fe.amount = "ກະລຸນາໃສ່ຈຳນວນເງິນ";
+    if (!when) fe.when = "ກະລຸນາເລືອກວັນທີ";
+    setFieldErr(fe);
+    if (fe.amount || fe.when) {
+      // take the user to the first field that needs fixing
+      const el = fe.amount ? amtRef.current : whenRef.current;
+      el?.focus({ preventScroll: true });
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
     if (!session) return;
     if (
       editing &&
@@ -69,7 +98,12 @@ export function TxForm({ initial, onSaved, variant = "page", extraActions }: Pro
         note: note.trim().slice(0, 200),
       };
       const res = initial
-        ? await supabase.from("transactions").update(row).eq("id", initial.id).select("id").single()
+        ? await supabase
+            .from("transactions")
+            .update(row)
+            .eq("id", initial.id)
+            .select("id")
+            .single()
         : await supabase.from("transactions").insert(row).select("id").single();
       if (res.error) throw res.error;
       onSaved(res.data.id);
@@ -90,7 +124,9 @@ export function TxForm({ initial, onSaved, variant = "page", extraActions }: Pro
 
   return (
     <>
-      <div className={`flex flex-col gap-3.5 ${variant === "page" ? "bg-panel" : ""}`}>
+      <div
+        className={`flex flex-col gap-3.5 ${variant === "page" ? "bg-panel" : ""}`}
+      >
         <Segmented
           value={type}
           onChange={setType}
@@ -100,25 +136,37 @@ export function TxForm({ initial, onSaved, variant = "page", extraActions }: Pro
           ]}
         />
 
-        <div className="rounded-2xl border border-line bg-white px-4 py-3.5">
-          <label htmlFor="amt" className="text-[13px] text-muted">
-            ຈຳນວນເງິນ
-          </label>
-          <div className="mt-0.5 flex items-baseline gap-2">
-            <input
-              id="amt"
-              inputMode="numeric"
-              autoComplete="off"
-              placeholder="0"
-              value={amount}
-              onChange={(e) => {
-                const n = parseMoney(e.target.value);
-                setAmount(Number.isNaN(n) ? "" : money(Math.min(n, 999_999_999_999)));
-              }}
-              className={`min-w-0 flex-1 bg-transparent text-[34px] font-bold outline-none ${accentText}`}
-            />
-            <span className="text-xl font-semibold text-muted">₭</span>
+        <div>
+          <div
+            className={`rounded-2xl border bg-white px-4 py-3.5 ${fieldErr.amount ? "field-err border-exp" : "border-line"}`}
+          >
+            <label htmlFor="amt" className="text-[13px] text-muted">
+              ຈຳນວນເງິນ
+            </label>
+            <div className="mt-0.5 flex items-baseline gap-2">
+              <input
+                id="amt"
+                ref={amtRef}
+                aria-invalid={Boolean(fieldErr.amount)}
+                aria-describedby={fieldErr.amount ? "amt-err" : undefined}
+                inputMode="numeric"
+                autoComplete="off"
+                placeholder="0"
+                value={amount}
+                onChange={(e) => {
+                  const n = parseMoney(e.target.value);
+                  setAmount(
+                    Number.isNaN(n) ? "" : money(Math.min(n, 999_999_999_999)),
+                  );
+                  if (fieldErr.amount)
+                    setFieldErr((f) => ({ ...f, amount: undefined }));
+                }}
+                className={`min-w-0 flex-1 bg-transparent text-[34px] font-bold outline-none ${accentText}`}
+              />
+              <span className="text-xl font-semibold text-muted">₭</span>
+            </div>
           </div>
+          <FieldError id="amt-err" msg={fieldErr.amount} />
         </div>
 
         <div>
@@ -129,7 +177,9 @@ export function TxForm({ initial, onSaved, variant = "page", extraActions }: Pro
                 {c.name}
               </Chip>
             ))}
-            {!cats.length && <div className="text-sm text-muted">ເພີ່ມໝວດໄດ້ໃນໜ້າຕັ້ງຄ່າ</div>}
+            {!cats.length && (
+              <div className="text-sm text-muted">ເພີ່ມໝວດໄດ້ໃນໜ້າຕັ້ງຄ່າ</div>
+            )}
           </div>
         </div>
 
@@ -140,11 +190,21 @@ export function TxForm({ initial, onSaved, variant = "page", extraActions }: Pro
             </label>
             <input
               id="dt"
+              ref={whenRef}
               type="datetime-local"
               value={when}
-              onChange={(e) => setWhen(e.target.value)}
-              className="mt-1.5 block h-[46px] w-full min-w-0 appearance-none rounded-xl border border-line bg-white px-2.5 text-left text-sm"
+              aria-invalid={Boolean(fieldErr.when)}
+              aria-describedby={fieldErr.when ? "dt-err" : undefined}
+              onChange={(e) => {
+                setWhen(e.target.value);
+                if (fieldErr.when)
+                  setFieldErr((f) => ({ ...f, when: undefined }));
+              }}
+              className={`mt-1.5 block h-[46px] w-full min-w-0 appearance-none rounded-xl border bg-white px-2.5 text-left text-sm ${
+                fieldErr.when ? "field-err border-exp" : "border-line"
+              }`}
             />
+            <FieldError id="dt-err" msg={fieldErr.when} />
           </div>
           <div className="min-w-0">
             <div className="text-[13px] font-semibold">ວິທີຈ່າຍ</div>
@@ -179,7 +239,9 @@ export function TxForm({ initial, onSaved, variant = "page", extraActions }: Pro
       </div>
 
       <div className={footer}>
-        <div className={`flex gap-2.5 ${variant === "page" ? "mx-auto max-w-[480px] md:mx-0 md:max-w-none" : ""}`}>
+        <div
+          className={`flex gap-2.5 ${variant === "page" ? "mx-auto max-w-[480px] md:mx-0 md:max-w-none" : ""}`}
+        >
           <button
             type="button"
             disabled={busy}
@@ -192,5 +254,25 @@ export function TxForm({ initial, onSaved, variant = "page", extraActions }: Pro
         </div>
       </div>
     </>
+  );
+}
+
+/** Small red message directly under the field it belongs to. */
+function FieldError({ id, msg }: { id: string; msg?: string }) {
+  if (!msg) return null;
+  return (
+    <p
+      id={id}
+      role="alert"
+      className="mt-1.5 flex items-center gap-1.5 px-1 text-[13px] font-semibold text-exp-deep"
+    >
+      <span
+        aria-hidden="true"
+        className="flex h-4 w-4 flex-none items-center justify-center rounded-full bg-exp text-[11px] text-white"
+      >
+        !
+      </span>
+      {msg}
+    </p>
   );
 }

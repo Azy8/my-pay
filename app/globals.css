@@ -135,6 +135,13 @@ html[data-bg-edge="theme"] .app-nav {
   box-shadow: var(--halo), var(--lift);
 }
 
+/* invalid field: red border wins over the background-picture border colours */
+.field-err,
+.with-bg .field-err {
+  border-color: var(--color-exp) !important;
+  border-width: 1.5px !important;
+}
+
 @media print {
   .no-print {
     display: none !important;
