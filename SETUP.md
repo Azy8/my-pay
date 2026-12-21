@@ -79,3 +79,18 @@ npx firebase-tools deploy --only hosting
 | `components/TxSheet.tsx` | หน้าต่างรายละเอียด/แก้ไข/ลบ (เปิดจากหน้ารายการและภาพรวม) |
 | `app/(app)/report` | รายงานรายเดือน, ส่งออก CSV (เปิดใน Excel), พิมพ์ PDF |
 | `app/(app)/settings` | ชื่อ, งบ, สีแอป, หมวดหมู่, การแจ้งเตือน, ออกจากระบบ |
+
+## 5. กันไม่ให้ Supabase หยุดเอง (แพ็กเกจฟรีหยุดเมื่อไม่มีการใช้งาน 7 วัน)
+
+GitHub Actions (`.github/workflows/keep-alive.yml`) จะทำงานเองทุก 3 วัน:
+เรียกฐานข้อมูล 1 ครั้ง แล้ว commit ไฟล์ `.github/keep-alive.txt` (ให้ repo มีความเคลื่อนไหว ไม่ให้ GitHub ปิดงานตั้งเวลาหลัง 60 วัน)
+
+ตั้งค่าครั้งเดียว:
+1. Supabase → SQL Editor → รัน `supabase/keep-alive.sql`
+2. GitHub → repo → Settings → Secrets and variables → Actions → New repository secret
+   - `SUPABASE_URL` = Project URL
+   - `SUPABASE_ANON_KEY` = anon / publishable key (ห้ามใช้ service_role)
+3. GitHub → Settings → Actions → General → Workflow permissions → **Read and write permissions** → Save
+4. ทดสอบ: Actions → keep-alive → Run workflow → ต้องขึ้นเครื่องหมายถูกสีเขียว
+
+> เนื่องจากบอท push ไฟล์ทุก 3 วัน ก่อนแก้โค้ดในเครื่องให้รัน `git pull` ก่อนเสมอ
