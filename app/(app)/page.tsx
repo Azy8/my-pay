@@ -90,7 +90,12 @@ export default function OverviewPage() {
       txs.filter((t) => new Date(t.occurred_at) >= rangeStart(r));
     const month = totals(inRange("month"));
     const sel = inRange(range);
-    return { month, exp: totals(sel).exp, cats: sumByCategory(sel) };
+    return {
+      month,
+      exp: totals(sel).exp,
+      cats: sumByCategory(sel),
+      incCats: sumByCategory(sel, "inc"),
+    };
   }, [txs, range]);
 
   if (!view) return err ? <ErrorBox msg={err} /> : <Loading />;
@@ -185,6 +190,11 @@ export default function OverviewPage() {
           <div className="rounded-2xl border border-line bg-white px-3.5 pt-3.5 pb-2.5">
             <div className="mb-2.5 text-sm font-bold">ເງິນຫາຍໄປກັບຫຍັງ</div>
             <CatBars cats={view.cats.slice(0, 5)} />
+          </div>
+
+          <div className="rounded-2xl border border-line bg-white px-3.5 pt-3.5 pb-2.5">
+            <div className="mb-2.5 text-sm font-bold">ເງິນໄດ້ມາຈາກຫຍັງ</div>
+            <CatBars cats={view.incCats.slice(0, 5)} tone="inc" />
           </div>
         </div>
 

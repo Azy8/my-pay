@@ -183,11 +183,18 @@ export function Chip({
 
 export function CatBars({
   cats,
+  tone = "exp",
 }: {
   cats: { name: string; amount: number; pct: number }[];
+  /** exp = orange bars, inc = theme-colour bars */
+  tone?: "exp" | "inc";
 }) {
   if (!cats.length)
-    return <div className="py-3 text-sm text-muted">ຍັງບໍ່ມີລາຍຈ່າຍ</div>;
+    return (
+      <div className="py-3 text-sm text-muted">
+        {tone === "inc" ? "ຍັງບໍ່ມີລາຍຮັບ" : "ຍັງບໍ່ມີລາຍຈ່າຍ"}
+      </div>
+    );
   return (
     <div className="flex flex-col gap-2.5">
       {cats.map((c) => (
@@ -200,7 +207,7 @@ export function CatBars({
           </div>
           <div className="h-2 rounded bg-soft">
             <div
-              className="h-2 rounded bg-bar"
+              className={`h-2 rounded ${tone === "inc" ? "bg-ac" : "bg-bar"}`}
               style={{ width: `${c.pct}%` }}
             />
           </div>

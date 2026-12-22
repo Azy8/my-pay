@@ -14,8 +14,18 @@ export function parseMoney(s: string): number {
 }
 
 export const LAO_MONTHS = [
-  "ມັງກອນ", "ກຸມພາ", "ມີນາ", "ເມສາ", "ພຶດສະພາ", "ມິຖຸນາ",
-  "ກໍລະກົດ", "ສິງຫາ", "ກັນຍາ", "ຕຸລາ", "ພະຈິກ", "ທັນວາ",
+  "ມັງກອນ",
+  "ກຸມພາ",
+  "ມີນາ",
+  "ເມສາ",
+  "ພຶດສະພາ",
+  "ມິຖຸນາ",
+  "ກໍລະກົດ",
+  "ສິງຫາ",
+  "ກັນຍາ",
+  "ຕຸລາ",
+  "ພະຈິກ",
+  "ທັນວາ",
 ];
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -63,17 +73,25 @@ export interface CatSum {
 }
 
 /** Group expenses by category, biggest first */
-export function sumByCategory(txs: Transaction[]): CatSum[] {
+/** Totals per category for one type (expense by default), largest first */
+export function sumByCategory(
+  txs: Transaction[],
+  type: "exp" | "inc" = "exp",
+): CatSum[] {
   const map = new Map<string, number>();
   let total = 0;
   for (const t of txs) {
-    if (t.type !== "exp") continue;
+    if (t.type !== type) continue;
     total += t.amount;
     const k = catName(t);
     map.set(k, (map.get(k) ?? 0) + t.amount);
   }
   return [...map.entries()]
-    .map(([name, amount]) => ({ name, amount, pct: total ? Math.round((amount / total) * 100) : 0 }))
+    .map(([name, amount]) => ({
+      name,
+      amount,
+      pct: total ? Math.round((amount / total) * 100) : 0,
+    }))
     .sort((a, b) => b.amount - a.amount);
 }
 
