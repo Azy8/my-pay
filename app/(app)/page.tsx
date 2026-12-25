@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
 import { TxSheet } from "@/components/TxSheet";
@@ -13,7 +13,16 @@ import {
   Segmented,
   TxRow,
 } from "@/components/ui";
-import { money, startOfDay, sumByCategory, totals } from "@/lib/format";
+import {
+  cycleLabel,
+  cycleOf,
+  cycleRange,
+  money,
+  monthStartDay,
+  startOfDay,
+  sumByCategory,
+  totals,
+} from "@/lib/format";
 import { fetchAll } from "@/lib/paging";
 import { errCode, supabase } from "@/lib/supabase";
 import { TX_SELECT, type Transaction } from "@/lib/types";
@@ -25,7 +34,7 @@ const RANGE_LABEL: Record<Range, string> = {
   month: "ເດືອນນີ້",
 };
 
-function rangeStart(r: Range): Date {
+function rangeStart(r: Range, startDay: number): Date {
   const today = startOfDay();
   if (r === "day") return today;
   if (r === "week") {
@@ -36,11 +45,14 @@ function rangeStart(r: Range): Date {
       today.getDate() - dow,
     );
   }
-  return new Date(today.getFullYear(), today.getMonth(), 1);
+  const { y, m } = cycleOf(today, startDay);
+  return cycleRange(y, m, startDay).start;
 }
 
 export default function OverviewPage() {
   const { profile } = useAuth();
+  const sd = monthStartDay(profile);
+  const cycle = cycleOf(startOfDay(), sd);
   const [range, setRange] = useState<Range>("month");
   const [txs, setTxs] = useState<Transaction[] | null>(null);
   const [recent, setRecent] = useState<Transaction[]>([]);
@@ -50,7 +62,10 @@ export default function OverviewPage() {
 
   useEffect(() => {
     const from = new Date(
-      Math.min(rangeStart("week").getTime(), rangeStart("month").getTime()),
+      Math.min(
+        rangeStart("week", sd).getTime(),
+        rangeStart("month", sd).getTime(),
+      ),
     );
     Promise.all([
       // every row of this week/month, in batches (the server caps one reply at 1000 rows)
@@ -82,12 +97,13 @@ export default function OverviewPage() {
         setErr(`ໂຫຼດຂໍ້ມູນບໍ່ສຳເລັດ ${errCode(e)}`);
       },
     );
-  }, []);
+  }, [sd]);
 
-  const view = useMemo(() => {
+  // plain calculation: the React Compiler memoizes it for us
+  const view = (() => {
     if (!txs) return null;
     const inRange = (r: Range) =>
-      txs.filter((t) => new Date(t.occurred_at) >= rangeStart(r));
+      txs.filter((t) => new Date(t.occurred_at) >= rangeStart(r, sd));
     const month = totals(inRange("month"));
     const sel = inRange(range);
     return {
@@ -96,7 +112,7 @@ export default function OverviewPage() {
       cats: sumByCategory(sel),
       incCats: sumByCategory(sel, "inc"),
     };
-  }, [txs, range]);
+  })();
 
   if (!view) return err ? <ErrorBox msg={err} /> : <Loading />;
 
@@ -156,6 +172,9 @@ export default function OverviewPage() {
           <div className="rounded-2xl bg-ac px-[18px] pt-[18px] pb-4 text-white">
             <div className="text-[13px] opacity-90">
               ໃຊ້ຈ່າຍໄປ · {RANGE_LABEL[range]}
+              {range === "month" && sd !== 1 && (
+                <> ({cycleLabel(cycle.y, cycle.m, sd)})</>
+              )}
             </div>
             <div className="mt-1 text-[30px] font-bold tracking-tight">
               {money(view.exp)} ₭

@@ -14,7 +14,16 @@ import {
   PageSize,
   TxRow,
 } from "@/components/ui";
-import { catName, dateShort, money, parseMoney, totals } from "@/lib/format";
+import {
+  catName,
+  cycleOf,
+  cycleRange, 
+  dateShort,
+  money,
+  monthStartDay,
+  parseMoney,
+  totals,
+} from "@/lib/format";
 import { fetchAll, safeTerm } from "@/lib/paging";
 import { errCode, supabase } from "@/lib/supabase";
 import { TX_SELECT, type Transaction } from "@/lib/types";
@@ -35,7 +44,11 @@ const pad = (n: number) => String(n).padStart(2, "0");
 const ymd = (d: Date) =>
   `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
-function presetRange(p: Preset): { from: string; to: string } {
+/** startDay: the user's month start day (ເດືອນນີ້ = current budget month) */
+function presetRange(
+  p: Preset,
+  startDay: number,
+): { from: string; to: string } {
   const now = new Date();
   if (p === "today") return { from: ymd(now), to: ymd(now) };
   if (p === "7d")
@@ -43,9 +56,10 @@ function presetRange(p: Preset): { from: string; to: string } {
       from: ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6)),
       to: ymd(now),
     };
+  const c = cycleOf(now, startDay);
   if (p === "month")
     return {
-      from: ymd(new Date(now.getFullYear(), now.getMonth(), 1)),
+      from: ymd(cycleRange(c.y, c.m, startDay).start),
       to: ymd(now),
     };
   return { from: "", to: "" };
@@ -81,7 +95,8 @@ function filtered(
 }
 
 export default function ListPage() {
-  const { categories } = useAuth();
+  const { categories, profile } = useAuth();
+  const sd = monthStartDay(profile);
   const [q, setQ] = useState("");
   /** search text actually sent to the server (debounced) */
   const [term, setTerm] = useState("");
@@ -199,7 +214,7 @@ export default function ListPage() {
     setPreset(p);
     if (p === "custom") return;
     setPage(1);
-    setRange(presetRange(p));
+    setRange(presetRange(p, sd));
   }
 
   function pickDate(key: "from" | "to", v: string) {

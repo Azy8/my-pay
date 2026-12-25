@@ -55,11 +55,56 @@ export function toLocalInput(iso: string): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-export function monthRange(year: number, month: number) {
-  return {
-    from: new Date(year, month, 1).toISOString(),
-    to: new Date(year, month + 1, 1).toISOString(),
-  };
+/** The user's month start day, always a safe 1-31 (defaults to 1). */
+export function monthStartDay(
+  p: { month_start?: number } | null | undefined,
+): number {
+  const v = Number(p?.month_start);
+  return Number.isInteger(v) && v >= 1 && v <= 31 ? v : 1;
+}
+
+/** `day` in month (y, m), clamped to that month's last day (e.g. 31 -> 28 Feb). */
+function dayIn(y: number, m: number, day: number): Date {
+  const last = new Date(y, m + 1, 0).getDate();
+  return new Date(y, m, Math.min(day, last));
+}
+
+/**
+ * The budget month that contains `date`, named by the calendar month it starts in.
+ * startDay 25: 10 Jan -> {Dec}, 25 Jan -> {Jan}. startDay 1 = normal calendar month.
+ */
+export function cycleOf(
+  date: Date,
+  startDay: number,
+  shift = 0,
+): { y: number; m: number } {
+  let y = date.getFullYear();
+  let m = date.getMonth();
+  if (date < dayIn(y, m, startDay)) m -= 1;
+  const d = new Date(y, m + shift, 1);
+  y = d.getFullYear();
+  m = d.getMonth();
+  return { y, m };
+}
+
+/** Start (inclusive) and end (exclusive) of the budget month that starts in (y, m). */
+export function cycleRange(y: number, m: number, startDay: number) {
+  return { start: dayIn(y, m, startDay), end: dayIn(y, m + 1, startDay) };
+}
+
+export function monthRange(year: number, month: number, startDay = 1) {
+  const { start, end } = cycleRange(year, month, startDay);
+  return { from: start.toISOString(), to: end.toISOString() };
+}
+
+/** "ທັນວາ 2026" for calendar months, otherwise "25/12 – 24/01/2027". */
+export function cycleLabel(y: number, m: number, startDay: number): string {
+  if (startDay === 1) return `${LAO_MONTHS[m]} ${y}`;
+  const { start, end } = cycleRange(y, m, startDay);
+  const last = new Date(end.getFullYear(), end.getMonth(), end.getDate() - 1);
+  const dm = (d: Date) =>
+    `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+  return `${dm(start)} – ${dm(last)}/${last.getFullYear()}`;
 }
 
 export function catName(t: Transaction): string {
@@ -103,4 +148,13 @@ export function totals(txs: Pick<Transaction, "type" | "amount">[]) {
     else exp += t.amount;
   }
   return { inc, exp, left: inc - exp };
+}
+
+/** Always the full span, e.g. "01/12/2026 – 31/12/2026" or "25/12/2026 – 24/01/2027". */
+export function cycleSpan(y: number, m: number, startDay: number): string {
+  const { start, end } = cycleRange(y, m, startDay);
+  const last = new Date(end.getFullYear(), end.getMonth(), end.getDate() - 1);
+  const f = (d: Date) =>
+    `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
+  return `${f(start)} – ${f(last)}`;
 }

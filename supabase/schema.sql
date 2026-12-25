@@ -14,6 +14,8 @@ create table if not exists public.profiles (
                 check (accent ~ '^#[0-9A-Fa-f]{6}$'),
   monthly_budget bigint not null default 0 check (monthly_budget >= 0),
   budget_alert  boolean not null default true,
+  -- day the budget month starts (1 = calendar month); see month-start.sql
+  month_start   smallint not null default 1 check (month_start between 1 and 31),
   created_at    timestamptz not null default now()
 );
 

@@ -7,7 +7,13 @@ import { BackgroundSetting } from "@/components/BackgroundSetting";
 import { ColorPicker } from "@/components/ColorPicker";
 import { useFeedback } from "@/components/feedback";
 import { ErrorBox, Icon, ICONS, Segmented } from "@/components/ui";
-import { money, parseMoney } from "@/lib/format";
+import {
+  cycleOf,
+  cycleSpan,
+  money,
+  monthStartDay,
+  parseMoney,
+} from "@/lib/format";
 import { errCode, supabase } from "@/lib/supabase";
 import type { Profile, TxType } from "@/lib/types";
 
@@ -75,6 +81,15 @@ export default function SettingsPage() {
     }
     toast(okText);
     return true;
+  }
+
+  /** Month start day: 1 = calendar month, otherwise e.g. payday 25 -> 25th to 24th */
+  async function saveMonthStart(v: number) {
+    if (!Number.isInteger(v) || v < 1 || v > 31) return; // only accept 1-31
+    await patch(
+      { month_start: v },
+      v === 1 ? "ໃຊ້ວັນທີ 1 ເປັນຕົ້ນເດືອນແລ້ວ" : `ເລີ່ມເດືອນທຸກວັນທີ ${v} ແລ້ວ`,
+    );
   }
 
   async function saveProfile() {
@@ -300,6 +315,12 @@ export default function SettingsPage() {
         </div>
       </div>
 
+      <MonthStartCard
+        className={card}
+        value={monthStartDay(profile)}
+        onChange={saveMonthStart}
+      />
+
       {err && <ErrorBox msg={err} />}
 
       <button
@@ -310,6 +331,66 @@ export default function SettingsPage() {
         <Icon d={ICONS.logout} size={18} />
         ອອກຈາກລະບົບ
       </button>
+    </div>
+  );
+}
+
+/** Settings card: which day of the month the budget month starts. */
+function MonthStartCard({
+  className,
+  value,
+  onChange,
+}: {
+  className: string;
+  value: number;
+  onChange: (v: number) => void;
+}) {
+  const cur = cycleOf(new Date(), value);
+  return (
+    <div className={className}>
+      <label htmlFor="month-start" className="text-sm font-semibold">
+        ວັນເລີ່ມຕົ້ນເດືອນ
+      </label>
+      <div className="mt-0.5 text-xs text-muted">
+        ເຊັ່ນ ເງິນເດືອນອອກວັນທີ 25 ໃຫ້ເລືອກ 25 ເພື່ອນັບແຕ່ວັນທີ 25 ຫາ 24 ຂອງເດືອນຖັດໄປ (ໃຊ້ກັບງົບ,
+        ພາບລວມ, ລາຍງານ ແລະ &ldquo;ເດືອນນີ້&rdquo; ໃນໜ້າລາຍການ)
+      </div>
+      <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span className="relative">
+          <select
+            id="month-start"
+            value={value}
+            onChange={(e) => onChange(Number(e.target.value))}
+            className="h-11 cursor-pointer appearance-none rounded-xl border border-line bg-white py-0 pr-9 pl-3 text-sm font-semibold text-ink transition-colors hover:border-ink"
+          >
+            {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
+              <option key={d} value={d}>
+                {d === 1 ? "ວັນທີ 1 (ປົກກະຕິ)" : `ວັນທີ ${d}`}
+              </option>
+            ))}
+          </select>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-muted"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </span>
+        <span className="text-[13px] text-muted">
+          ເດືອນນີ້: <b className="text-ink">{cycleSpan(cur.y, cur.m, value)}</b>
+        </span>
+      </div>
+      {value > 28 && (
+        <div className="mt-2 text-xs text-muted">
+          ເດືອນທີ່ບໍ່ມີວັນທີ {value} ຈະໃຊ້ວັນສຸດທ້າຍຂອງເດືອນແທນ
+        </div>
+      )}
     </div>
   );
 }

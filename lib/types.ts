@@ -8,6 +8,8 @@ export interface Profile {
   accent: string;
   monthly_budget: number;
   budget_alert: boolean;
+  /** Day the budget month starts, 1-31 (1 = calendar month). Missing before month-start.sql is run. */
+  month_start?: number;
 }
 
 export interface Category {

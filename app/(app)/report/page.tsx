@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useAuth } from "@/components/AuthProvider";
 import { CatBars, ErrorBox, Icon, ICONS, Loading } from "@/components/ui";
 import {
   catName,
   dateFull,
-  LAO_MONTHS,
+  cycleLabel,
+  cycleOf,
   monthRange,
+  monthStartDay,
   sumByCategory,
   totals,
   money,
@@ -23,18 +26,21 @@ function csvCell(v: string | number): string {
 }
 
 export default function ReportPage() {
-  const now = new Date();
-  const [ym, setYm] = useState({ y: now.getFullYear(), m: now.getMonth() });
+  const { profile } = useAuth();
+  const sd = monthStartDay(profile);
+  /** 0 = the budget month we are in now, -1 = the one before, ... */
+  const [offset, setOffset] = useState(0);
+  const ym = cycleOf(new Date(), sd, offset);
   const [res, setRes] = useState<{ key: string; txs: Transaction[] } | null>(
     null,
   );
   const [err, setErr] = useState("");
-  const key = `${ym.y}-${ym.m}`;
+  const key = `${ym.y}-${ym.m}-${sd}`;
   const txs = res?.key === key ? res.txs : null; // null while the selected month loads
 
   useEffect(() => {
-    const { from, to } = monthRange(ym.y, ym.m);
-    const k = `${ym.y}-${ym.m}`;
+    const { from, to } = monthRange(ym.y, ym.m, sd);
+    const k = `${ym.y}-${ym.m}-${sd}`;
     // whole month in batches, so totals and CSV include every row
     fetchAll<Transaction>((a, b) =>
       supabase
@@ -56,18 +62,14 @@ export default function ReportPage() {
         setRes({ key: k, txs: [] });
       },
     );
-  }, [ym]);
+  }, [ym.y, ym.m, sd]);
 
   const view = useMemo(() => {
     if (!txs) return null;
     return { tot: totals(txs), cats: sumByCategory(txs) };
   }, [txs]);
 
-  const shift = (d: number) =>
-    setYm(({ y, m }) => {
-      const dt = new Date(y, m + d, 1);
-      return { y: dt.getFullYear(), m: dt.getMonth() };
-    });
+  const shift = (d: number) => setOffset((o) => o + d);
 
   function exportCsv() {
     if (!txs) return;
@@ -112,7 +114,7 @@ export default function ReportPage() {
             <Icon d={ICONS.back} size={16} width={2} />
           </button>
           <div className="px-1 text-sm font-semibold">
-            {LAO_MONTHS[ym.m]} {ym.y}
+            {cycleLabel(ym.y, ym.m, sd)}
           </div>
           <button
             type="button"
