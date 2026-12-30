@@ -14,6 +14,8 @@ const lao = Noto_Sans_Lao({
 export const metadata: Metadata = {
   title: "ຈົດລາຍຮັບ-ລາຍຈ່າຍ",
   description: "ຈົດລາຍຮັບ-ລາຍຈ່າຍ",
+  // iPhone "Add to Home Screen": open full-screen like an app, with this name.
+  appleWebApp: { capable: true, title: "ລາຍຮັບ-ຈ່າຍ", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
